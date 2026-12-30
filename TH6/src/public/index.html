@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TH6 - SOA Sales Flow Client</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    input, button { padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; margin: 4px 4px 4px 0; }
+    button { background: #0f172a; color: #fff; cursor: pointer; border: none; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow: auto; max-height: 360px; }
+  </style>
+</head>
+<body>
+  <h2>TH6 — Kết nối quy trình bán hàng SOA</h2>
+
+  <div class="card">
+    <h3>1. Đăng nhập lấy JWT (TH2: 3000)</h3>
+    <input id="username" placeholder="username" value="admin" />
+    <input id="password" type="password" placeholder="password" value="123456" />
+    <button onclick="login()">Lấy Token</button>
+    <div>Token: <code id="tokenPreview">(chưa có)</code></div>
+  </div>
+
+  <div class="card">
+    <h3>2. Sản phẩm (TH3: 3001) & Đặt hàng trọn gói (TH4 + TH5)</h3>
+    <button onclick="loadProducts()">Tải danh sách sản phẩm</button>
+    <div style="margin-top:8px">
+      <input id="customerName" placeholder="Tên khách hàng" value="Nguyễn Đoàn Phương Thảo" />
+      <input id="customerEmail" placeholder="Email" value="thao@example.com" />
+      <input id="productId" type="number" placeholder="product_id" value="1" style="width:90px" />
+      <input id="quantity" type="number" placeholder="quantity" value="1" style="width:90px" />
+      <button onclick="checkout()">Thanh toán & Tạo báo cáo</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>3. Thống kê báo cáo (TH5: 3003)</h3>
+    <button onclick="loadReports()">Xem báo cáo đơn & sản phẩm</button>
+  </div>
+
+  <pre id="output">Sẵn sàng kiểm thử...</pre>
+
+  <script>
+    let token = '';
+    const out = (d) => document.getElementById('output').textContent = JSON.stringify(d, null, 2);
+    const authHeader = () => ({ Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' });
+
+    async function login() {
+      const res = await fetch('/api/flow/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('username').value,
+          password: document.getElementById('password').value
+        })
+      });
+      const data = await res.json();
+      token = data.token || data.accessToken || '';
+      document.getElementById('tokenPreview').textContent = token ? token.slice(0, 28) + '...' : 'Không thấy token';
+      out(data);
+    }
+
+    async function loadProducts() {
+      const res = await fetch('/api/flow/products', { headers: authHeader() });
+      out(await res.json());
+    }
+
+    async function checkout() {
+      const res = await fetch('/api/flow/checkout', {
+        method: 'POST',
+        headers: authHeader(),
+        body: JSON.stringify({
+          customer_name: document.getElementById('customerName').value,
+          customer_email: document.getElementById('customerEmail').value,
+          items: [{
+            product_id: Number(document.getElementById('productId').value),
+            quantity: Number(document.getElementById('quantity').value)
+          }]
+        })
+      });
+      out(await res.json());
+    }
+
+    async function loadReports() {
+      const res = await fetch('/api/flow/reports', { headers: authHeader() });
+      out(await res.json());
+    }
+  </script>
+</body>
+</html>
